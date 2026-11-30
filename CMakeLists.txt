@@ -14,8 +14,11 @@ set(NESRECOMP_GAME_VERSION "1.12.14" CACHE STRING "Game release version")
 
 set(NESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Enable package mods for Super Mario Bros." FORCE)
-set(NESRECOMP_BACKEND "cycle" CACHE STRING "CPU backend: cycle or legacy")
-set_property(CACHE NESRECOMP_BACKEND PROPERTY STRINGS cycle legacy)
+# The cycle backend generates its C into the build directory at configure
+# time. The legacy backend built from committed generated C, which is no
+# longer kept in this repository (and that path no longer compiled).
+set(NESRECOMP_BACKEND "cycle" CACHE STRING "CPU backend: cycle")
+set_property(CACHE NESRECOMP_BACKEND PROPERTY STRINGS cycle)
 option(NESRECOMP_ENABLE_TRACE "Enable game diagnostics" OFF)
 if(NESRECOMP_BACKEND STREQUAL "cycle")
     set(NESRECOMP_ROM "" CACHE FILEPATH "Original SMB1 World / USA ROM, not distributed")
@@ -97,87 +100,8 @@ if(NESRECOMP_BACKEND STREQUAL "cycle")
 )
     target_include_directories(SuperMarioBrosRecomp PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src" "${NESRECOMP_ROOT}/runner/include")
     target_compile_definitions(SuperMarioBrosRecomp PRIVATE SMB1_CYCLE NESRECOMP_CYCLE_PRESENTATION NESRECOMP_INPUT_SEATS=4 NESRECOMP_TRACE=$<BOOL:${NESRECOMP_ENABLE_TRACE}>)
-elseif(NESRECOMP_BACKEND STREQUAL "legacy")
-include(${NESRECOMP_ROOT}/runner/runner.cmake)
-
-list(APPEND CMAKE_PREFIX_PATH "${NESRECOMP_ROOT}/runner/external/SDL2/cmake")
-find_package(SDL2 REQUIRED)
-
-# ---- Main executable ----
-add_executable(SuperMarioBrosRecomp
-    ${NESRECOMP_RUNNER_SOURCES}
-    src/extras.c
-    src/game_coop.c
-    mods/coop_plugin.c
-    src/game_widescreen.c
-    src/smb_ws_world.c
-    src/smb_ws_actors.c
-    src/game_voxel.c
-    src/game_smash64.c
-    src/game_smash64_actions.c
-    src/game_smash64_fighter_profile.c
-    src/game_smash64_audio.c
-    src/game_smash64_assets.c
-    src/game_smash64_render.c
-    src/game_link.c
-    src/game_link_audio.c
-    src/game_samus.c
-    src/game_samus_audio.c
-    src/game_sonic.c
-    src/game_sonic_adapter.c
-    src/game_sonic_audio.c
-    src/game_sonic_items.c
-    mods/widescreen_plugin.c
-    mods/backtracking_plugin.c
-    mods/voxel_plugin.c
-    mods/smash64_player_plugin.c
-    mods/zelda2_player_plugin.c
-    mods/metroid_player_plugin.c
-    mods/s3k_player_plugin.c
-    mods/smash64_owner_assets.c
-    mods/smash64/characters/captain_falcon.c
-    mods/zelda2/link_controller.c
-    mods/metroid/samus_controller.c
-    mods/s3k/s3k_player.c
-    mods/s3k/s3k_rings.c
-    mods/s3k/sonic_controller.c
-    mods/s3k/audio/z80.c
-    mods/s3k/audio/sn76489.c
-    mods/s3k/audio/s3k_sound_board.c
-    mods/s3k/audio/ym2612_ymfm.cpp
-    third_party/ymfm/ymfm_opn.cpp
-    third_party/ymfm/ymfm_ssg.cpp
-    third_party/ymfm/ymfm_adpcm.cpp
-    mods/smash64/ssb_ported/falcon_locomotion.c
-    mods/smash64/characters/pikachu.c
-    mods/smash64/ssb_ported/pikachu_locomotion.c
-    src/nes_snapshot.c
-    src/verify_mode.c
-    src/watchdog.c
-    generated/super-mario-bros_full.c
-    generated/super-mario-bros_dispatch.c
-)
-
-target_compile_definitions(SuperMarioBrosRecomp PRIVATE
-    RECOMP_STACK_TRACKING WATCHDOG_ENABLED
-    NESRECOMP_GAME_PLAYERS=4
-    NESRECOMP_INPUT_SEATS=4
-    NESRECOMP_GAME_ID="super-mario-bros-world"
-    NESRECOMP_GAME_ROM_CRC32="d445f698"
-    NESRECOMP_GAME_SDL_EVENT_HOOK=game_voxel_handle_event)
-
-target_include_directories(SuperMarioBrosRecomp PRIVATE
-    ${NESRECOMP_RUNNER_INCLUDE_DIRS}
-    ${NESRECOMP_ROOT}/runner/src
-    ${CMAKE_SOURCE_DIR}
-    ${CMAKE_SOURCE_DIR}/src
-    ${SDL2_INCLUDE_DIRS}
-)
-
-target_link_libraries(SuperMarioBrosRecomp PRIVATE ${SDL2_LIBRARIES} ${NESRECOMP_RUNNER_LIBRARIES})
-
 else()
-    message(FATAL_ERROR "NESRECOMP_BACKEND must be cycle or legacy")
+    message(FATAL_ERROR "NESRECOMP_BACKEND must be cycle; the legacy backend was removed with its committed generated code")
 endif()
 
 # The baker is publishable code; its inputs and output remain under the
@@ -303,23 +227,6 @@ endif()
 if(MSVC)
     target_compile_options(SuperMarioBrosRecomp PRIVATE /W3 /WX-)
     target_compile_options(SuperMarioBrosRecomp PRIVATE /wd4102)
-endif()
-
-# ---- Pre-boot GUI launcher (recomp-ui / Dear ImGui) ----
-# recomp-ui/ is a pinned submodule. Its
-# module defines RECOMP_LAUNCHER on the target, un-gating the launcher block in
-# launcher.c's main(), and stages the launcher assets next to the exe.
-if(NESRECOMP_BACKEND STREQUAL "legacy")
-if(NESRECOMP_RECOMP_UI)
-    set(RECOMP_UI_ROOT "${NESRECOMP_RECOMP_UI}" CACHE PATH "recomp-ui checkout" FORCE)
-    include("${NESRECOMP_RECOMP_UI}/recomp_ui.cmake")
-else()
-    include(${CMAKE_SOURCE_DIR}/recomp-ui/recomp_ui.cmake)
-endif()
-recomp_target_launcher_ui(SuperMarioBrosRecomp
-    CONSOLE nes
-    BOXART ${CMAKE_SOURCE_DIR}/boxart.tga)
-
 endif()
 
 # ---- Online play: rollback netplay over recomp-net ----

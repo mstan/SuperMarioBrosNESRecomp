@@ -38,8 +38,8 @@ mods/state.toml
 !ghidra/annotations/
 !ghidra/annotations/**
 
-# Recompiler regen audit byproducts (regenerated on every NESRecomp run)
-generated/*_coverage.txt
+# Recompiler output is never committed; builds generate it in the build tree.
+/generated/
 *_auto_entries.csv
 *_finder_audit.csv
 

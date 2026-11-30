@@ -24,9 +24,9 @@ Windows loader failures before the launcher appears.
 Cycle-accurate execution is the default. Stock gameplay and the existing
 enhancements have cycle adapters; see the
 [historical migration validation](docs/archive/CYCLE_MIGRATION.md).
-The previous runner remains available with `-DNESRECOMP_BACKEND=legacy` in a
-separate build directory. Legacy save states require the legacy runner;
-cycle states use their own format.
+The previous (legacy) runner is no longer built: it compiled committed
+generated C, and generated code is never committed. Legacy save states are
+not readable by the cycle runner; cycle states use their own format.
 
 ## PPU rendering
 
@@ -312,8 +312,8 @@ The cycle build generates C in its build directory from your ROM and
 `game-cycle.toml`. It also recognizes `baserom.nes` and the canonical USA/World
 filenames in the repository root. The ROM is still required at runtime.
 `build_all.bat` invokes `tools/build.ps1`, which builds the compiler, game and
-owner-ROM helpers. Legacy-generated C remains committed for explicit legacy
-builds. Windows release packaging uses `tools/make_release.ps1`.
+owner-ROM helpers. Generated C is never committed; it lives in the build
+directory. Windows release packaging uses `tools/make_release.ps1`.
 
 ## Repository layout
 
@@ -324,7 +324,6 @@ has been translated to C by [NESRecomp](nesrecomp/) and compiled to native x64.
 |------|---------|
 | [`src/`](src/) | Handwritten game integration; start with `extras.c` |
 | [`mods/`](mods/) | Character controllers, plugin entry points, and bundled package manifests |
-| [`generated/`](generated/) | Committed recompiled 6502 code and dispatch table |
 | [`game.toml`](game.toml), [`symbols.sym`](symbols.sym) | Recompiler configuration and named ROM/RAM symbols |
 | [`tests/`](tests/README.md) | Controller harnesses, runtime probes, and regression baselines |
 | [`tools/`](tools/) | Build, packaging, debugging, and owner-ROM asset tools |
