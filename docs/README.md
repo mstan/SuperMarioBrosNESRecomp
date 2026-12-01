@@ -15,11 +15,10 @@ stated otherwise.
 | [SMB1 player adapter](smb1_player_adapter.md) | Connecting foreign controllers to native SMB movement and collision |
 | [Scripted handoffs](smb1_scripted_handoffs.md) | Pipes, death, swimming, and other native scripted states |
 
-The handwritten integration lives in [`src/`](../src/). `extras.c` supplies
-runner hooks; `game_*.c` connects mods to the game; `smb_ws_*.c` implements
-widescreen world and actor support. Snapshot, verification, and watchdog code
-also live here. Shared runtime services, including call-stack tracking, live
-in the `nesrecomp` submodule.
+The handwritten integration lives in [`src/`](../src/). `cycle_extras.c`
+supplies the engine's host hooks; `game_*.c` connects mods to the game;
+`smb_ws_*.c` implements widescreen world and actor support. Shared runtime
+services live in the `nesrecomp` submodule.
 
 ## Character mods
 

@@ -16,8 +16,7 @@ for line in (root/'symbols.sym').read_text().splitlines():
     match = re.fullmatch(r'([0-9a-fA-F]+)\s+(\w+)\s+(\w+)', line)
     if match:
         symbols[match[2]] = (int(match[1], 16), match[3])
-excluded = {'extras.c', 'watchdog.c', 'verify_mode.c', 'nes_snapshot.c',
-            'cycle_calls.c', 'cycle_bridge.c', 'cycle_extras.c'}
+excluded = {'cycle_calls.c', 'cycle_bridge.c', 'cycle_extras.c'}
 source = '\n'.join(p.read_text() for p in sorted((root/'src').glob('*.c')) if p.name not in excluded)
 used = set(re.findall(r'\b\w+\b', source))
 functions = {'PowerUpObjHandler__b0': symbols['PowerUpObjHandler'][0]}

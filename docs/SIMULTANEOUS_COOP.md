@@ -79,7 +79,6 @@ loaded area, checkpoint, and extra-seat input. No pointers or C padding are save
 
 ## Validation
 
-Build a trace-enabled executable for scripted tests (`NESRECOMP_ENABLE_TRACE=ON`).
 From the repository root, pass your own stock ROM and executable paths:
 
 ```sh
@@ -135,10 +134,10 @@ now buffers redirected stdout and explicitly flushes startup and critical
 messages. The reproduced 22.6-second runtime startup fell below 0.6 seconds;
 normal direct output measured about 0.16 seconds on the test machine.
 
-Trace builds also accept `--coop 2|3|4`, `--coop-pause player|shared`, and the TCP
+The executable also accepts `--coop 2|3|4`, `--coop-pause player|shared`, and the TCP
 `coop_state` command. Release users select the package in the launcher.
-Netplay builds (on by default for Linux, `SMB_ENABLE_NETPLAY`) accept
-`--net-enabled` on the package test: it checks that an online launch seals the
+Every build has netplay; the package test accepts
+`--net-enabled`: it checks that an online launch seals the
 co-op mode into the session configuration and that input scripts are refused
 online. (Until 2026-09-25 this flag asserted the opposite -- that co-op
 rejected an online session.)

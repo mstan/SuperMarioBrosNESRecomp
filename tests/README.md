@@ -79,13 +79,6 @@ checks Windows ZIP contents and runtime behavior. Read each script's arguments
 and prerequisites, and see the [debugging guide](../docs/TCP.md) or
 [widescreen guide](../docs/WIDESCREEN.md) for the associated workflow.
 
-`regression.test.ts` is the Windows end-to-end regeneration/build/smoke suite.
-It expects a matching ROM at the repository root, a built recompiler at
-`nesrecomp/build/recompiler/Release/NESRecomp.exe`, and a Visual Studio solution
-under `build/`. From `tests/`, run `npm install` followed by `npm test`.
-`baseline.json` contains the checked-in reference hashes; review baseline
-changes separately from implementation changes.
-
 For Linux AppImage controller persistence, run under a virtual display:
 
 ```sh

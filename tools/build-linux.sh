@@ -11,10 +11,9 @@ EXTRA_ARGS=""
 REGEN_CMD=""                               # code generation runs at CMake configure, into the build tree
 PREBUILD_CMD=""
 POSTBUILD_CMD=""
-# prod/debug -> framework cmake flags. NESRECOMP_ENABLE_TRACE OFF strips the TCP
-# server from production builds.
-PROD_CMAKE_FLAGS=( -DNESRECOMP_ENABLE_TRACE=OFF -DNESRECOMP_REQUIRE_FALCON_OWNER_HELPER=ON )
-DEBUG_CMAKE_FLAGS=( -DNESRECOMP_ENABLE_TRACE=ON )
+# prod/debug -> extra cmake flags (the engine decides the build profile).
+PROD_CMAKE_FLAGS=( -DNESRECOMP_REQUIRE_FALCON_OWNER_HELPER=ON )
+DEBUG_CMAKE_FLAGS=( -DNESRECOMP_DEV_UI=ON )
 REQUIRED_MOD_MANIFESTS=(
   "packages/super-mario-bros.enhancement.voxel-first-person/1.0.0/manifest.toml"
   "packages/nesrecomp.widescreen/1.0.0/manifest.toml"

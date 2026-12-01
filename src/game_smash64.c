@@ -44,19 +44,11 @@
 #include "foreign_controller.h"
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
-#ifdef SMB1_CYCLE
 #include "cycle_bridge.h"
-#else
-#include "nes_runtime.h"
-#endif
 
 /* Brings in the RAM/const symbol defines (Player_X_Speed, GameEngineSubroutine,
  * ...) so nothing below is a bare literal. */
-#ifdef SMB1_CYCLE
 #include "cycle_bridge.h"
-#else
-#include "generated/super-mario-bros_full_decls.h"
-#endif
 
 #include <float.h>
 

@@ -29,10 +29,9 @@ Port selection is in `src/extras.c::s_tcp_port`.
 
 ## Activation
 
-Configure a diagnostic build with `-DNESRECOMP_ENABLE_TRACE=ON`; production
-builds compile out the server. Then enable it with one of:
+Enable the server with one of:
 1. `debug.ini` file in the same directory as `SuperMarioBrosRecomp.exe`
-2. `--verify` or `--emulated` CLI flags
+2. `--tcp PORT` or the `NESRECOMP_CYC_TCP` environment variable
 
 ---
 
