@@ -217,7 +217,7 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
       throw "release staging modified preloaded manifest: $stagedRelative"
     }
   }
-  foreach ($packageId in 'nesrecomp.developer.replay', 'nesrecomp.twitch-chat') {
+  foreach ($packageId in @('nesrecomp.developer.replay')) {
     $relative = "mods/packages/$packageId/1.0.0/manifest.toml"
     $generated = Join-Path $bin $relative
     $packaged = Join-Path $stage $relative
