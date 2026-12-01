@@ -60,7 +60,6 @@ if [ -n "$shader_source" ]; then
 fi
 
 required_mods='packages/nesrecomp.developer.replay/1.0.0/manifest.toml
-packages/nesrecomp.twitch-chat/1.0.0/manifest.toml
 packages/super-mario-bros.enhancement.voxel-first-person/1.0.0/manifest.toml
 packages/super-mario-bros.enhancement.widescreen/1.0.0/manifest.toml
 packages/super-mario-bros.gameplay.free-backtracking/1.0.0/manifest.toml
