@@ -1,6 +1,6 @@
 <#
 Build the single Windows release ZIP with the source-controlled mod catalog.
-Fresh profiles use Widescreen (Experimental), adaptive Fit to screen. The ZIP
+Fresh profiles use the engine's Widescreen mod, Fit to screen. The ZIP
 contains no mods/state.toml, so updating preserves explicit player selections.
 The stock view remains available by disabling Widescreen in Mods.
 Usage: powershell -File tools/make_release.ps1 [-BuildDir DIR] [-SkipBuild]
@@ -32,12 +32,6 @@ $exe = Join-Path $bin 'SuperMarioBrosRecomp.exe'
 if (-not (Test-Path $exe)) { throw "missing $exe -- run build_all.bat first" }
 $cmakeCache = Join-Path $buildRoot 'CMakeCache.txt'
 if (-not (Test-Path $cmakeCache)) { throw "missing $cmakeCache -- run build_all.bat first" }
-$traceSetting = Select-String -LiteralPath $cmakeCache -Pattern '^NESRECOMP_ENABLE_TRACE:BOOL=OFF$'
-if (-not $traceSetting) {
-  throw 'refusing to package a Windows build with NESRECOMP_ENABLE_TRACE enabled or unset'
-}
-$cycleBuild = Select-String -LiteralPath $cmakeCache -Pattern '^NESRECOMP_BACKEND:STRING=cycle$'
-if (-not $cycleBuild) { throw 'release packaging requires the default cycle backend' }
 $mingwRuntimeFiles = @('libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')
 $cacheText = Get-Content -LiteralPath $cmakeCache -Raw
 $shaderSetting = [regex]::Match($cacheText, '(?m)^NESRECOMP_SHADER_PRESET_DIR:PATH=([^\r\n]*)')
@@ -104,10 +98,9 @@ smb_hdpack_importer.exe --pack PACK_DIRECTORY --rom SMB_ROM --out HD.nesmod
 Then install HD.nesmod in the launcher's Mods screen. No textures or ROM
 are included. This HD mod is for local play.
 
-Widescreen (Experimental) is available in Mods: adaptive Fit, 16:9, 21:9,
-and 32:9, with original enemy activation or movement on load. Fresh profiles
-enable adaptive Fit to screen. Disable it in Mods for the original view; updates
-preserve explicit saved selections. The camera anchors at area edges and centers small
+Widescreen is on by default in Mods: Fit to screen, 16:9, 21:9 and 32:9,
+with original enemy activation or movement on load. Turn it off in Mods for
+the original 4:3 view; updates preserve explicit saved selections. The camera anchors at area edges and centers small
 fixed rooms; Mods also offers the previous centered camera. Special objects and linked balance platforms
 still have native limits; this has not been validated through every world.
 Experimental mod savestates are not compatible across all builds.

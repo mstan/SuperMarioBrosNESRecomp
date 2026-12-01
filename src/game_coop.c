@@ -3,15 +3,9 @@
  * still advances the world exactly once; hooks fan out only player work.
  */
 #include "game_coop.h"
-#ifdef SMB1_CYCLE
 #include "game_widescreen.h"
-#endif
 #include "coop/smb_symbols.h"
-#ifdef SMB1_CYCLE
 #include "cycle_bridge.h"
-#else
-#include "nes_runtime.h"
-#endif
 #include "logical_input.h"
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
@@ -19,6 +13,7 @@
 #include "debug_server.h"
 #include "config.h"
 #include "nes_session_config.h"
+#include "nes_netplay_seat.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -431,7 +426,6 @@ static void fireballs_all(void) {
     bind(owner); g_cpu=cpu;
     original(S_ProcAirBubbles);
 }
-#ifdef SMB1_CYCLE
 void game_coop_cycle_title_ready(void) {
     if(s_count && g_ram[S_OperMode]==0) {
             /* DrawTitleScreen copies the native CHR title transfer stream to
@@ -455,39 +449,12 @@ void game_coop_cycle_title_ready(void) {
             }
         }
 }
-#endif
 static int hook(uint16_t address) {
     if(!s_count || s_bypass[address]) return 0;
     if(address==S_DrawTitleScreen) {
-#ifdef SMB1_CYCLE
         /* This routine reads CHR through $2007. Let its real bus cycles run;
          * SetVRAMAddr_B observes the finished stream before upload. */
         return 0;
-#else
-        original(address);
-        if(g_ram[S_OperMode]==0) {
-            /* DrawTitleScreen copies the native CHR title transfer stream to
-               $0300-$0439. Change its two menu records before the next NMI
-               uploads them. The native mushroom at $2249 is left intact,
-               and these tiles persist throughout the Start transition. */
-            for(int p=0x300;p+3<=0x43a && g_ram[p];) {
-                int dest=g_ram[p]*256+g_ram[p+1], control=g_ram[p+2];
-                int size=(control&0x40)?1:(control&0x3f);
-                p+=3;
-                if(p+size>0x43a) break;
-                if(control==13 && (dest==0x224b || dest==0x228b)) {
-                    memset(g_ram+p,0x24,13);
-                    if(dest==0x224b) {
-                        const char *label="CO-OP PLAY";
-                        for(int j=0;label[j];++j)
-                            g_ram[p+j]=(uint8_t)(label[j]==' '?0x24:label[j]=='-'?0x28:label[j]-'A'+10);
-                    }
-                }
-                p+=size;
-            }
-        }
-        return 1;
-#endif
     }
     if(address==S_GameMenuRoutine) {
         g_ram[S_NumberOfPlayers]=0;
@@ -745,10 +712,14 @@ static int decode(const uint8_t *buf,int len,int commit) {
 }
 static int load(const uint8_t *buf,int len) { return decode(buf,len,1); }
 static int validate(const uint8_t *buf,int len) { return decode(buf,len,0); }
+#define COOP_PACKAGE "super-mario-bros.gameplay.simultaneous-coop"
 /* Session configuration key "coop" = "<players 0|2..4>:<player|shared>".
  * A netplay launch applies the host's value before boot; the offline mode is
  * rebuilt by the mod runtime's next ordinary commit (reset_coop, then the
- * activation plugin), so restore only has to switch the session's off. */
+ * activation plugin), so restore only has to switch the session's off.
+ * Co-op online seats its players through the engine's seat point
+ * (nes_netplay_seat.h): one player per instance, every co-op seat taken. The
+ * stock 1P/2P game ("0:player") keeps the room's own seating. */
 static int coop_session_get(char *out,int cap) {
     return snprintf(out,(size_t)cap,"%d:%s",s_count,s_shared_pause?"shared":"player");
 }
@@ -757,14 +728,15 @@ static int coop_session_apply(const char *v) {
     if(!v || sscanf(v,"%d:%15s",&n,pause)!=2) return 0;
     if(n!=0 && (n<2 || n>MAX_PLAYERS)) return 0;
     if(strcmp(pause,"player") && strcmp(pause,"shared")) return 0;
+    if(n && !nes_netplay_seat_point_enter(COOP_PACKAGE,"coop",n)) return 0;
     game_coop_configure(n,!strcmp(pause,"shared"));
     return 1;
 }
-static void coop_session_restore(void) { game_coop_configure(0,0); }
+static void coop_session_restore(void) { game_coop_configure(0,0); nes_netplay_seat_point_leave(); }
 /* The host's offer: the player's OFFLINE selection of the co-op feature (a
  * match commits no mods, so the activated state says nothing). */
 static int coop_session_offer(char *out,int cap) {
-    const char *package="super-mario-bros.gameplay.simultaneous-coop";
+    const char *package=COOP_PACKAGE;
     char count[16]="2", pause[16]="player";
     if(!nes_mod_feature_selected(package,"coop")) return snprintf(out,(size_t)cap,"0:player");
     nes_mod_option_value(package,"coop","players",count,sizeof count);
@@ -773,12 +745,8 @@ static int coop_session_offer(char *out,int cap) {
 }
 /* The package excludes widescreen: whatever the text said, co-op wins. */
 static void coop_session_finalize(void) { if(s_count) {
-#ifdef SMB1_CYCLE
     game_backtracking_set_enabled(0);
     game_widescreen_set_mod_enabled(0);
-#else
-    g_nes_config.widescreen=0;
-#endif
 } }
 
 int game_coop_register(void) {
@@ -794,15 +762,11 @@ int game_coop_register(void) {
     return ok;
 }
 int game_coop_arg(const char *key,const char *value) {
-#if NESRECOMP_TRACE || defined(SMB1_CYCLE)
     if(!strcmp(key,"--coop-pause")) {
         game_coop_configure(s_count,value && !strcmp(value,"shared"));return 1;
     }
     if(strcmp(key,"--coop")) return 0;
     game_coop_configure(value?atoi(value):2,0); return 1;
-#else
-    (void)key;(void)value;return 0;
-#endif
 }
 int game_coop_debug(const char *command,int id,const char *json) {
     (void)json;

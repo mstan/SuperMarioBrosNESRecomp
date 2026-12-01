@@ -1,0 +1,39 @@
+# This title's own choices under the engine's Widescreen mod (nesrecomp.widescreen).
+[[option]]
+feature = "widescreen"
+id = "camera"
+label = "Camera"
+type = "choice"
+default = "edges"
+[[option.choice]]
+value = "edges"
+label = "Anchor at area edges"
+[[option.choice]]
+value = "centered"
+label = "Keep native view centered"
+
+[[option]]
+feature = "widescreen"
+id = "hud"
+label = "Status bar"
+type = "choice"
+default = "edges"
+[[option.choice]]
+value = "edges"
+label = "Screen edges"
+[[option.choice]]
+value = "center"
+label = "Centered"
+
+[[option]]
+feature = "widescreen"
+id = "enemy_activation"
+label = "Enemy movement"
+type = "choice"
+default = "viewport"
+[[option.choice]]
+value = "viewport"
+label = "Move when loaded in the wide view"
+[[option.choice]]
+value = "classic"
+label = "Preserve original 4:3 activation"

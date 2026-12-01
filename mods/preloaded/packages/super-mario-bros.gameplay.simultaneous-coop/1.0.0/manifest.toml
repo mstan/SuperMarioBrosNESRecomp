@@ -53,3 +53,26 @@ label = "Affected player only"
 [[option.choice]]
 value = "shared"
 label = "Whole game"
+
+[[option]]
+feature = "coop"
+id = "online-input"
+label = "Online controls"
+type = "choice"
+default = "device1"
+description = "Choose the local binding row that plays your room seat online. The default uses your Player 1 controls; configure controller or keyboard bindings in Controls."
+[[option.choice]]
+value = "device1"
+label = "Player 1 bindings"
+[[option.choice]]
+value = "seat"
+label = "My seat's bindings"
+[[option.choice]]
+value = "device2"
+label = "Player 2 bindings"
+[[option.choice]]
+value = "device3"
+label = "Player 3 bindings"
+[[option.choice]]
+value = "device4"
+label = "Player 4 bindings"

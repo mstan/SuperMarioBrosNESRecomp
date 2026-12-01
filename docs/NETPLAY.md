@@ -21,7 +21,11 @@ A room seats up to four players. Session slot == lobby seat == controller
 port == character: seat 1 is Mario (port 1; Start and pause), seat 2 Luigi,
 seat 3 Wario, seat 4 Waluigi. A player who moves seats changes characters.
 Every seat's input comes only from the rows the peers publish; a peer's own
-controllers drive its own seat through its player-1 device.
+controllers drive its own seat through its player-1 device. Co-op seats its
+players through the engine's co-op seat point (nesrecomp `nes_netplay_seat.h`):
+a co-op match needs one player per instance in every co-op seat, and the co-op
+feature's **Online controls** option picks the local binding row (Player 1
+bindings by default; your seat's row, or any player's row).
 
 ## What a match agrees on
 

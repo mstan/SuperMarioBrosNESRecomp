@@ -1,11 +1,7 @@
 #include "game_widescreen.h"
 #include "smb_ws_world.h"
 #include "smb_ws_actors.h"
-#ifdef SMB1_CYCLE
 #include "cycle_bridge.h"
-#else
-#include "nes_runtime.h"
-#endif
 #include "nes_video.h"
 #include "mod_runtime.h"
 #include "mod_function_hooks.h"
@@ -13,7 +9,7 @@
 #include "debug_server.h"
 #include <stdio.h>
 #include <string.h>
-#if defined(SMB1_CYCLE) && defined(NESRECOMP_NET)
+#if defined(NESRECOMP_NET)
 #include "cyc_net.h"
 #include <stdlib.h>
 #endif
@@ -33,14 +29,14 @@ static NesAspectMode s_aspect = NES_ASPECT_FIT;
 static uint64_t s_wide_frames, s_native_frames;
 static SmbEnemyMode s_enemies=SMB_ENEMIES_VIEWPORT;
 static uint8_t s_opaque[NES_MAX_RENDER_WIDTH*240];
-#if defined(SMB1_CYCLE) && defined(NESRECOMP_NET)
+#if defined(NESRECOMP_NET)
 /* Compact, complete simulation settings for the room's 64-byte caps field.
  * Fit settles at 16:9 online; local windows can resize without changing it. */
 static int ws_session_get(char *out,int cap) {
     return snprintf(out,(size_t)cap,"%d:%d:%d:%d",s_enabled,s_edges,(int)s_enemies,s_room_edges);
 }
 static int ws_session_offer(char *out,int cap) {
-    const char *p="super-mario-bros.enhancement.widescreen";
+    const char *p="nesrecomp.widescreen";
     char hud[32]="edges",enemies[32]="viewport",camera[32]="edges";
     int enabled=nes_mod_feature_selected(p,"widescreen");
     if(nes_mod_feature_selected("super-mario-bros.gameplay.simultaneous-coop","coop"))enabled=0;
@@ -50,7 +46,7 @@ static int ws_session_offer(char *out,int cap) {
     return snprintf(out,(size_t)cap,"%d:%d:%d:%d",enabled,strcmp(hud,"center")!=0,!strcmp(enemies,"classic")?SMB_ENEMIES_CLASSIC:SMB_ENEMIES_VIEWPORT,strcmp(camera,"centered")!=0);
 }
 static int ws_width_offer(char *out,int cap) {
-    const char *p="super-mario-bros.enhancement.widescreen";char aspect[32]="fit";
+    const char *p="nesrecomp.widescreen";char aspect[32]="fit";
     if(!nes_mod_feature_selected(p,"widescreen")||nes_mod_feature_selected("super-mario-bros.gameplay.simultaneous-coop","coop"))return snprintf(out,(size_t)cap,"256");
     nes_mod_option_value(p,"widescreen","aspect",aspect,sizeof aspect);
     NesAspectMode m=NES_ASPECT_16_9;nes_video_aspect_from_name(aspect,&m);
@@ -121,20 +117,13 @@ static int render_camera(void) {
      * the stock pass's captured PPU scroll, then unwrap its two nametables
      * against the absolute level camera. This also survives page crossings. */
     int cam=camera_x();
-#ifdef SMB1_CYCLE
     /* The captured rendering address owns the nametable phase. PPUCTRL
      * describes the base table, which can disagree after wrapping/splitting;
      * combining that bit with an eight-bit scroll misplaces terrain by 256. */
     int ppu=cyc_render_line_scroll_x(32);
-#else
-    uint8_t ctrl=g_ppuctrl,sx=g_ppuscroll_x;
-    runtime_get_visible_frame_start(&ctrl,&sx,NULL,NULL,NULL);
-    int ppu=((ctrl&1)<<8)|sx;
-#endif
     return cam+((ppu-cam+256)&511)-256;
 }
 
-#ifdef SMB1_CYCLE
 typedef struct { int play_x0, hud_x0, width; } HudSpritePlacement;
 static int place_hud_sprite(int slot, int x, int y, int *out_x, void *user) {
     const HudSpritePlacement *p = user;
@@ -145,7 +134,6 @@ static int place_hud_sprite(int slot, int x, int y, int *out_x, void *user) {
     if (slot == 0) *out_x = s_edges ? x + (x >= 128 ? p->width-256 : 0) : x + p->hud_x0;
     return 1;
 }
-#endif
 
 static int render(uint32_t *out, int width, int height, int native_x0,
                   const uint32_t *native, void *user) {
@@ -181,11 +169,9 @@ static int render(uint32_t *out, int width, int height, int native_x0,
     int first = play_x0 < 0 ? -play_x0 : 0;
     int last = play_x0 + 256 > width ? width - play_x0 : 256;
     const uint32_t *hud = native;
-#ifdef SMB1_CYCLE
     static uint32_t hud_background[256*240];
     int separate_sprites = cyc_render_background(hud_background);
     if (separate_sprites) hud = hud_background;
-#endif
     if (!cached || cam<0) for (int y = 32; y < height; y++) for (int x = first; x < last; x++) {
         /* A native maze rewind briefly wraps the camera left of world zero.
          * Those already drawn negative columns have no authored cache index;
@@ -208,12 +194,10 @@ static int render(uint32_t *out, int width, int height, int native_x0,
             s_opaque[y*width+dx] = (uint8_t)ppu_renderer_background_opaque(x,y);
         }
     }
-#ifdef SMB1_CYCLE
     if (separate_sprites) {
         HudSpritePlacement p = {play_x0,native_x0,width};
         cyc_render_sprites(out,width,cached?height:32,play_x0,s_opaque,place_hud_sprite,&p);
     }
-#endif
     smb_ws_actors_draw(out,width,play_x0,cam,s_opaque);
     ppu_renderer_set_background_opaque_frame(s_opaque,width,height);
     s_wide_frames++;
@@ -252,11 +236,7 @@ static void apply(void) {
     smb_ws_actors_configure(infrastructure,effective);
 }
 void game_backtracking_set_enabled(int enabled) {
-#ifdef SMB1_CYCLE
     s_backtracking=enabled!=0;
-#else
-    (void)enabled; s_backtracking=0;
-#endif
     memset(&s_backtrack,0,sizeof s_backtrack);s_backtrack.version=1;
     apply();
 }
@@ -264,7 +244,6 @@ int game_backtracking_compose_native(uint32_t *out,const uint32_t *native) {
     return game_backtracking_active()?render(out,256,240,0,native,NULL):0;
 }
 uint8_t game_backtracking_ram_read_hook(uint16_t pc,uint16_t addr,uint8_t value) {
-#ifdef SMB1_CYCLE
     /* PlayerLoseLife's CMP ScreenLeft_PageLoc at $9206 decides midpoint
      * eligibility. The stock camera only advances, so this operand represented
      * furthest progress. Give only that comparison the retained parser view;
@@ -276,9 +255,6 @@ uint8_t game_backtracking_ram_read_hook(uint16_t pc,uint16_t addr,uint8_t value)
         int page=s_backtrack.high_water>>8;
         if (page>value) return (uint8_t)page;
     }
-#else
-    (void)pc;(void)addr;
-#endif
     return value;
 }
 void game_widescreen_set_mod_enabled(int enabled) {
@@ -334,9 +310,7 @@ static int collision_column_hook(uint16_t addr) {
 static int backtracking_scroll(uint16_t addr) {
     (void)addr;
     if (!game_backtracking_active() || g_ram[0x0e]!=8) return 0;
-#ifdef SMB1_CYCLE
     if (cyc_mod_isolated()) return 0;
-#endif
     int cam=camera_x();
     if (!s_backtrack.initialized || s_backtrack.area!=g_smb_ws_world.area_data || s_backtrack.world!=g_ram[0x75f]) {
         s_backtrack.high_water=cam;s_backtrack.area=g_smb_ws_world.area_data;
@@ -361,9 +335,7 @@ static int backtracking_scroll(uint16_t addr) {
 static int backtracking_parser(uint16_t addr) {
     (void)addr;
     if (!s_backtracking || !s_backtrack.pending || smb_ws_world_busy()) return 0;
-#ifdef SMB1_CYCLE
     if (cyc_mod_isolated()) return 0;
-#endif
     int cam=camera_x(),new_distance=cam>s_backtrack.high_water?cam-s_backtrack.high_water:0;
     g_ram[0x73d]=(uint8_t)(s_backtrack.scroll_before+new_distance);
     if (cam>s_backtrack.high_water) s_backtrack.high_water=cam;
@@ -372,27 +344,21 @@ static int backtracking_parser(uint16_t addr) {
 }
 static int backtracking_block(uint16_t addr) {
     if (!game_backtracking_active()) return 0;
-#ifdef SMB1_CYCLE
     if (cyc_mod_isolated()) return 0;
-#endif
     smb_ws_world_write_block(addr==0x8a6b?0:g_cpu.A);
     return 0;
 }
 static int backtracking_loopback(uint16_t addr) {
     (void)addr;
     if (!(s_enabled || s_backtracking) || smb_ws_world_busy()) return 0;
-#ifdef SMB1_CYCLE
     if (cyc_mod_isolated()) return 0;
-#endif
     s_loopback_pending=1;
     return 0;
 }
 static int after_loopback(uint16_t addr) {
     (void)addr;
     if (!s_loopback_pending || smb_ws_world_busy()) return 0;
-#ifdef SMB1_CYCLE
     if (cyc_mod_isolated()) return 0;
-#endif
     /* KillAllEnemies immediately follows the native loopback subroutine.
      * Its actual output owns this new parser pass, not InitializeArea. */
     s_loopback_pending=0;
