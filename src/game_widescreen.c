@@ -40,7 +40,7 @@ static int ws_session_get(char *out,int cap) {
     return snprintf(out,(size_t)cap,"%d:%d:%d:%d",s_enabled,s_edges,(int)s_enemies,s_room_edges);
 }
 static int ws_session_offer(char *out,int cap) {
-    const char *p="super-mario-bros.enhancement.widescreen";
+    const char *p="nesrecomp.widescreen";
     char hud[32]="edges",enemies[32]="viewport",camera[32]="edges";
     int enabled=nes_mod_feature_selected(p,"widescreen");
     if(nes_mod_feature_selected("super-mario-bros.gameplay.simultaneous-coop","coop"))enabled=0;
@@ -50,7 +50,7 @@ static int ws_session_offer(char *out,int cap) {
     return snprintf(out,(size_t)cap,"%d:%d:%d:%d",enabled,strcmp(hud,"center")!=0,!strcmp(enemies,"classic")?SMB_ENEMIES_CLASSIC:SMB_ENEMIES_VIEWPORT,strcmp(camera,"centered")!=0);
 }
 static int ws_width_offer(char *out,int cap) {
-    const char *p="super-mario-bros.enhancement.widescreen";char aspect[32]="fit";
+    const char *p="nesrecomp.widescreen";char aspect[32]="fit";
     if(!nes_mod_feature_selected(p,"widescreen")||nes_mod_feature_selected("super-mario-bros.gameplay.simultaneous-coop","coop"))return snprintf(out,(size_t)cap,"256");
     nes_mod_option_value(p,"widescreen","aspect",aspect,sizeof aspect);
     NesAspectMode m=NES_ASPECT_16_9;nes_video_aspect_from_name(aspect,&m);

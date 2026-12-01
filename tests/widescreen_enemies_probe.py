@@ -14,10 +14,10 @@ def run(args,mode):
         assert mode!='native','The native diagnostic policy is intentionally not a mod option'
         state=f'''format_version = 1
 [[package]]
-id = "super-mario-bros.enhancement.widescreen"
+id = "nesrecomp.widescreen"
 version = "1.0.0"
 [[feature]]
-package_id = "super-mario-bros.enhancement.widescreen"
+package_id = "nesrecomp.widescreen"
 id = "widescreen"
 enabled = true
 [feature.values]

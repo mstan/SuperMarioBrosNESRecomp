@@ -61,7 +61,7 @@ fi
 
 required_mods='packages/nesrecomp.developer.replay/1.0.0/manifest.toml
 packages/super-mario-bros.enhancement.voxel-first-person/1.0.0/manifest.toml
-packages/super-mario-bros.enhancement.widescreen/1.0.0/manifest.toml
+packages/nesrecomp.widescreen/1.0.0/manifest.toml
 packages/super-mario-bros.gameplay.free-backtracking/1.0.0/manifest.toml
 packages/super-mario-bros.gameplay.metroid-samus-player-replacement/1.0.0/manifest.toml
 packages/super-mario-bros.gameplay.s3k-sonic-player-replacement/1.0.0/manifest.toml
@@ -101,10 +101,10 @@ printf 'user-owned\n' > "$state/mods/packages/user.example/1.0.0/marker.txt"
 cat > "$state/mods/state.toml" <<'STATE'
 format_version = 1
 [[package]]
-id = "super-mario-bros.enhancement.widescreen"
+id = "nesrecomp.widescreen"
 version = "1.0.0"
 [[feature]]
-package_id = "super-mario-bros.enhancement.widescreen"
+package_id = "nesrecomp.widescreen"
 id = "widescreen"
 enabled = false
 [feature.values]
@@ -133,7 +133,7 @@ def field(block, key, value):
     return re.search(r'(?m)^\s*' + re.escape(key) + r'\s*=\s*' + re.escape(value) + r'\s*$', block)
 # Check the engine's canonical selection output using the standard library;
 # packaging must not acquire an additional Python 3.11 requirement.
-assert any(field(block, 'package_id', '"super-mario-bros.enhancement.widescreen"')
+assert any(field(block, 'package_id', '"nesrecomp.widescreen"')
            and field(block, 'id', '"widescreen"')
            and field(block, 'enabled', 'false')
            and field(block, 'aspect', '"21-9"')

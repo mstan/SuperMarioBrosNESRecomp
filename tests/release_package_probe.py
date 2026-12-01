@@ -19,7 +19,7 @@ for name,variant,extra in [('stock','',[]),('preset','-widescreen',[]),
         assert not any(n.endswith(('.nes','.sav','.srm')) or n=='debug.ini' or n=='widescreen.ini' for n in names)
         binaries.append(archive.read('SuperMarioBrosRecomp.exe'))
         archive.extractall(directory)
-    catalog=directory/'mods/packages/super-mario-bros.enhancement.widescreen/1.0.0/manifest.toml'
+    catalog=directory/'mods/packages/nesrecomp.widescreen/1.0.0/manifest.toml'
     manifest=tomllib.loads(catalog.read_text())
     coop=tomllib.loads((directory/'mods/packages/super-mario-bros.gameplay.simultaneous-coop/1.0.0/manifest.toml').read_text())
     assert coop['feature'][0]['default_enabled'] is False
