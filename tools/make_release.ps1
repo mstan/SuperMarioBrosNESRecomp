@@ -136,6 +136,11 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
     'third_party/ymfm/LICENSE'
   )
   $required += @($DependencyNotices | ForEach-Object { "licenses/$_" })
+  # The engine stages these player-facing helpers when startup diagnostics is
+  # enabled. They contain no collected logs or player data.
+  if ((Read-BuildCache) -match '(?m)^NESRECOMP_STARTUP_DIAGNOSTICS:BOOL=ON\r?$') {
+    $required += @('Collect-Diagnostics.cmd', 'Collect-Diagnostics.ps1', 'DIAGNOSTICS.md')
+  }
   $missing = @($required | Where-Object { $_ -notin $relativeFiles })
   if ($missing.Count -ne 0) {
     throw "release staging is missing required payload: $($missing -join ', ')"
@@ -191,8 +196,8 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
     throw "release staging contains forbidden owner/dev payload: $($unexpected -join ', ')"
   }
 
-  # The staged catalog must be a byte-for-byte mirror of source-controlled
-  # mods/preloaded. Player selections are never authored into an archive.
+  # Title manifests mirror mods/preloaded; framework manifests mirror the
+  # build that generated them. Player selections never enter an archive.
   $sourceManifestRoot = (Resolve-Path $sourceMods).Path
   $sourceManifests = @(Get-ChildItem $sourceManifestRoot -Recurse -File)
   if ($sourceManifests.Count -eq 0) { throw 'source preloaded mod catalog is empty' }
@@ -213,7 +218,7 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
       throw "release staging modified preloaded manifest: $stagedRelative"
     }
   }
-  foreach ($packageId in @('nesrecomp.developer.replay')) {
+  foreach ($packageId in @('nesrecomp.widescreen', 'nesrecomp.developer.replay')) {
     $relative = "mods/packages/$packageId/1.0.0/manifest.toml"
     $generated = Join-Path $tree.Bin $relative
     $packaged = Join-Path $stage $relative
