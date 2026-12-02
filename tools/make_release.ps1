@@ -11,46 +11,49 @@ param(
   [ValidateSet('standard', 'widescreen', 'both')]
   [string]$Variant = 'standard',
   [string]$BuildDir = 'build_release',
-  [switch]$SkipBuild
+  [switch]$SkipBuild,
+  [string]$Rom,
+  [ValidateSet('', 'MinGW', 'MSVC')][string]$Toolchain = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $buildRoot = if ([IO.Path]::IsPathRooted($BuildDir)) { [IO.Path]::GetFullPath($BuildDir) } else { Join-Path $root $BuildDir }
-$bin  = $buildRoot
-if (-not (Test-Path (Join-Path $bin 'SuperMarioBrosRecomp.exe')) -and
-    (Test-Path (Join-Path $buildRoot 'Release\SuperMarioBrosRecomp.exe'))) {
-  $bin = Join-Path $buildRoot 'Release'
-}
 $out  = Join-Path $root 'release'
 New-Item -ItemType Directory -Force $out | Out-Null
-
-if (-not $SkipBuild) {
-  & (Join-Path $root 'tools/build.ps1') -BuildDir $BuildDir
-}
-
-$exe = Join-Path $bin 'SuperMarioBrosRecomp.exe'
-if (-not (Test-Path $exe)) { throw "missing $exe -- run build_all.bat first" }
-$cmakeCache = Join-Path $buildRoot 'CMakeCache.txt'
-if (-not (Test-Path $cmakeCache)) { throw "missing $cmakeCache -- run build_all.bat first" }
 $mingwRuntimeFiles = @('libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')
-$cacheText = Get-Content -LiteralPath $cmakeCache -Raw
-$shaderSetting = [regex]::Match($cacheText, '(?m)^NESRECOMP_SHADER_PRESET_DIR:PATH=([^\r\n]*)')
-$shaderPresetSource = $shaderSetting.Groups[1].Value
-$shaderAssets = @()
-if ($shaderPresetSource) {
-  $shaderAssets += 'README.md'
-  foreach ($preset in 'crt-soft', 'lcd-grid', 'sharp', 'warm-composite') {
-    $shaderAssets += "$preset.glslp"
-    $shaderAssets += "_passes/$preset-pass.glsl"
-  }
+$cmakeCache = Join-Path $buildRoot 'CMakeCache.txt'
+function Read-BuildCache {
+  if (Test-Path -LiteralPath $cmakeCache) { return Get-Content -LiteralPath $cmakeCache -Raw }
+  return ''
 }
-$compilerSetting = [regex]::Match($cacheText, '(?m)^CMAKE_CXX_COMPILER:[^=]+=(.*)\r?$')
-$compilerRuntimeDir = if ($compilerSetting.Success) { Split-Path -Parent $compilerSetting.Groups[1].Value.TrimEnd("`r") } else { '' }
-$hasMingwRuntimes = $compilerRuntimeDir -and (Test-Path -LiteralPath (Join-Path $compilerRuntimeDir 'libstdc++-6.dll') -PathType Leaf)
+$cacheText = Read-BuildCache
 $engineSetting = [regex]::Match($cacheText, '(?m)^NESRECOMP_ROOT:[^=]+=(.*)\r?$')
 $uiSetting = [regex]::Match($cacheText, '(?m)^NESRECOMP_RECOMP_UI:[^=]+=(.*)\r?$')
 $engineRoot = if ($engineSetting.Success) { $engineSetting.Groups[1].Value.TrimEnd("`r") } else { Join-Path $root 'nesrecomp' }
 $uiRoot = if ($uiSetting.Success) { $uiSetting.Groups[1].Value.TrimEnd("`r") } else { Join-Path $root 'recomp-ui' }
+if (-not $SkipBuild -and -not $Rom) {
+  foreach ($name in 'baserom.nes','Super Mario Bros. (USA).nes','Super Mario Bros. (World).nes') {
+    $candidate = Join-Path $root $name
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { $Rom = $candidate; break }
+  }
+  if (-not $Rom) { throw 'Supply -Rom with the original USA/World NTSC ROM path.' }
+}
+# The built tree, read after the engine packager's build (or its -SkipBuild check).
+$tree = @{ Bin = ''; ShaderPresetSource = ''; ShaderAssets = @() }
+function Read-BuiltTree([string]$bin) {
+  $text = Read-BuildCache
+  if (-not $text) { throw "missing $cmakeCache" }
+  $tree.Bin = $bin
+  $tree.ShaderPresetSource = [regex]::Match($text, '(?m)^NESRECOMP_SHADER_PRESET_DIR:PATH=([^\r\n]*)').Groups[1].Value
+  $tree.ShaderAssets = @()
+  if ($tree.ShaderPresetSource) {
+    $tree.ShaderAssets += 'README.md'
+    foreach ($preset in 'crt-soft', 'lcd-grid', 'sharp', 'warm-composite') {
+      $tree.ShaderAssets += "$preset.glslp"
+      $tree.ShaderAssets += "_passes/$preset-pass.glsl"
+    }
+  }
+}
 $readmeCommon = @'
 Super Mario Bros. - Static Recompilation
 =========================================
@@ -153,10 +156,10 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
     'assets/img/verdict_ok.tga',
     'assets/img/verdict_warn.tga'
   )
-  foreach ($shader in $shaderAssets) {
+  foreach ($shader in $tree.ShaderAssets) {
     $relative = "assets/shaders/$shader"
     $requiredAssets += $relative
-    $sourceShader = Join-Path $shaderPresetSource $shader
+    $sourceShader = Join-Path $tree.ShaderPresetSource $shader
     $stagedShader = Join-Path $stage $relative
     if (-not (Test-Path -LiteralPath $sourceShader -PathType Leaf) -or
         -not (Test-Path -LiteralPath $stagedShader -PathType Leaf)) {
@@ -212,7 +215,7 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
   }
   foreach ($packageId in @('nesrecomp.developer.replay')) {
     $relative = "mods/packages/$packageId/1.0.0/manifest.toml"
-    $generated = Join-Path $bin $relative
+    $generated = Join-Path $tree.Bin $relative
     $packaged = Join-Path $stage $relative
     if (-not (Test-Path -LiteralPath $generated -PathType Leaf) -or
         -not (Test-Path -LiteralPath $packaged -PathType Leaf) -or
@@ -239,11 +242,31 @@ function Assert-ReleaseStage([string]$stage, [string]$sourceMods, [string[]]$Dep
 
 
 $extra = @{
-    'falcon_owner_assets.exe' = (Join-Path $bin 'falcon_owner_assets.exe')
-    'smb_hdpack_importer.exe' = (Join-Path $bin 'smb_hdpack_importer.exe')
     'THIRD-PARTY-LICENSES/README.md' = (Join-Path $root 'THIRD-PARTY-LICENSES/README.md')
     'third_party/ymfm/LICENSE' = (Join-Path $root 'third_party/ymfm/LICENSE')
     'licenses/Game-PERMISSIONS.md' = (Join-Path $root 'PERMISSIONS.md')
 }
+# The owner-ROM helper programs are built beside the game (NESRECOMP_REQUIRE_FALCON_OWNER_HELPER).
+$stageHook = {
+  param($stage, $bin)
+  Read-BuiltTree $bin
+  foreach ($helper in 'falcon_owner_assets.exe', 'smb_hdpack_importer.exe') {
+    $source = Join-Path $bin $helper
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "missing $source" }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $stage $helper)
+  }
+}
 $check = { param($stage,$notices) Assert-ReleaseStage $stage (Join-Path $root 'mods/preloaded') $notices }
-& (Join-Path $engineRoot 'tools/package_cycle_windows.ps1') -ProjectRoot $root -Target SuperMarioBrosRecomp -Title 'Super Mario Bros.' -BuildDir $buildRoot -SkipBuild -ArchiveName 'SuperMarioBrosRecomp-windows-x64.zip' -ReadmeText $readmeCommon -AdditionalFiles $extra -ValidateStage $check
+# The engine packager builds the optimized release profile and refuses to package
+# any other tree (also under -SkipBuild); tools/build.ps1 stays the quick day-to-day build.
+$packageArgs = @{
+  ProjectRoot = $root; Target = 'SuperMarioBrosRecomp'; Title = 'Super Mario Bros.'; BuildDir = $buildRoot
+  ArchiveName = 'SuperMarioBrosRecomp-windows-x64.zip'; ReadmeText = $readmeCommon; AdditionalFiles = $extra
+  StageHook = $stageHook; ValidateStage = $check
+}
+if ($SkipBuild) { $packageArgs.SkipBuild = $true } else {
+  $packageArgs.Rom = $Rom; $packageArgs.EngineRoot = $engineRoot; $packageArgs.RecompUi = $uiRoot
+  $packageArgs.CMakeArgs = @('-DNESRECOMP_REQUIRE_FALCON_OWNER_HELPER=ON')
+  if ($Toolchain) { $packageArgs.Toolchain = $Toolchain }
+}
+& (Join-Path $engineRoot 'tools/package_cycle_windows.ps1') @packageArgs
