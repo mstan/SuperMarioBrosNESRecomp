@@ -36,9 +36,7 @@ mkdir -p "$destination/assets"
     cp -r -- "$asset" "$destination/assets/"
   done
 )
-if [ -n "${SHADER_PRESET_DIR:-}" ]; then
-  cp -r -- "$SHADER_PRESET_DIR" "$destination/assets/shaders"
-fi
+# Shared engine staging already includes the configured shader assets.
 cp "$BUILT_DIR/falcon_owner_assets" "$destination/falcon_owner_assets"
 chmod 0755 "$destination/falcon_owner_assets"
 cp "$BUILT_DIR/smb_hdpack_importer" "$destination/smb_hdpack_importer"
@@ -72,5 +70,12 @@ done
 
 
 }
-nes_platform_verify() { bash "$REPO/tools/test_appimage_layout.sh" "$1"; }
+nes_platform_verify() {
+    local shader_source="${SHADER_PRESET_DIR:-}"
+    [ -n "$shader_source" ] || {
+        echo "ERROR: display filters are required in releases; set SHADER_PRESET_DIR to the shared shader preset directory" >&2
+        return 1
+    }
+    bash "$REPO/tools/test_appimage_layout.sh" "$1" "$shader_source"
+}
 source "$NES_ENGINE/tools/build_cycle_linux.sh" "$@"

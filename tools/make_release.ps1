@@ -45,6 +45,9 @@ function Read-BuiltTree([string]$bin) {
   if (-not $text) { throw "missing $cmakeCache" }
   $tree.Bin = $bin
   $tree.ShaderPresetSource = [regex]::Match($text, '(?m)^NESRECOMP_SHADER_PRESET_DIR:PATH=([^\r\n]*)').Groups[1].Value
+  if (-not $tree.ShaderPresetSource) {
+    throw 'Display filters are required in releases. Configure NESRECOMP_SHADER_PRESET_DIR to the shared shader preset directory before packaging.'
+  }
   $tree.ShaderAssets = @()
   if ($tree.ShaderPresetSource) {
     $tree.ShaderAssets += 'README.md'
