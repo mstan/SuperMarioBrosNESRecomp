@@ -11,7 +11,7 @@
 #include "mod_runtime.h"
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
-#include "debug_server.h"
+#include "cyc_tcp.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -778,7 +778,7 @@ void smb_ws_actors_configure(int enabled,SmbEnemyMode mode) {
 }
 int smb_ws_actors_debug(const char *cmd,int id) {
     if (!strcmp(cmd,"smb_ws_flag")) {
-        debug_server_send_fmt("{\"id\":%d,\"world_x\":%d,\"sprites\":%d,\"native\":%d,\"x\":%d,\"y\":%d}",
+        cyc_tcp_reply_fmt("{\"id\":%d,\"world_x\":%d,\"sprites\":%d,\"native\":%d,\"x\":%d,\"y\":%d}",
             id,smb_ws_world_flag_x(),s.flag_display.count,s.flag_display.native,
             s.flag_display.count?s.flag_display.sprite[0].x:-1,
             s.flag_display.count?s.flag_display.sprite[0].y:-1);
@@ -795,7 +795,7 @@ int smb_ws_actors_debug(const char *cmd,int id) {
         const Actor *a=&s.actor[i];
         len+=snprintf(buf+len,sizeof buf-len,"%s{\"record\":%d,\"member\":%d,\"kind\":%d,\"spawn_x\":%d,\"x\":%d,\"y\":%d,\"active\":%d,\"dead\":%d,\"slot\":%d,\"sprites\":%d}",comma++?",":"",a->offset,a->member,a->kind,a->spawn_x,actor_x(a),a->state[F_Y]+(a->state[F_YH]-1)*256,a->active,a->dead,a->native_slot,s.display[i].count);
     }
-    snprintf(buf+len,sizeof buf-len,"]}"); debug_server_send_fmt("%s",buf); return 1;
+    snprintf(buf+len,sizeof buf-len,"]}"); cyc_tcp_reply_fmt("%s",buf); return 1;
 }
 static int save(uint8_t *data,int cap) {
     if (cap<(int)sizeof s) return -1; memcpy(data,&s,sizeof s); return sizeof s;

@@ -10,7 +10,7 @@
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
 #include "mod_runtime.h"
-#include "debug_server.h"
+#include "cyc_tcp.h"
 #include "config.h"
 #include "nes_session_config.h"
 #include "nes_netplay_seat.h"
@@ -776,6 +776,6 @@ int game_coop_debug(const char *command,int id,const char *json) {
         const Actor *a=&s.actor[i];
         used+=(size_t)snprintf(actors+used,sizeof actors-used,"%s{\"port\":%d,\"x\":%d,\"y\":%d,\"life\":%d,\"power\":%d,\"routine\":%d,\"timer\":%d,\"fireballs\":%d,\"pieces\":%d}",i?",":"",i+1,xpos(a),a->ram[S_Player_Y_HighPos]*256+a->ram[S_Player_Y_Position],a->life,a->ram[S_PlayerStatus],a->ram[S_GameEngineSubroutine],a->timer,(a->ram[S_Fireball_State]!=0)+(a->ram[S_Fireball_State+1]!=0),a->visible_count);
     }
-    debug_server_send_fmt("{\"id\":%d,\"cmd\":\"coop_state\",\"players\":%d,\"ready\":%d,\"transition\":%d,\"wipe\":%d,\"frames\":%u,\"world_ticks\":%u,\"camera\":%d,\"actors\":[%s]}\n",id,s_count,s.ready,s.transition,s.wipe,s.frames,s.world_ticks,camera(),actors);
+    cyc_tcp_reply_fmt("{\"id\":%d,\"cmd\":\"coop_state\",\"players\":%d,\"ready\":%d,\"transition\":%d,\"wipe\":%d,\"frames\":%u,\"world_ticks\":%u,\"camera\":%d,\"actors\":[%s]}\n",id,s_count,s.ready,s.transition,s.wipe,s.frames,s.world_ticks,camera(),actors);
     return 1;
 }

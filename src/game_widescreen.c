@@ -6,7 +6,7 @@
 #include "mod_runtime.h"
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
-#include "debug_server.h"
+#include "cyc_tcp.h"
 #include <stdio.h>
 #include <string.h>
 #if defined(NESRECOMP_NET)
@@ -419,14 +419,14 @@ int game_widescreen_debug(const char *cmd, int id) {
                     }
                 }
         }
-        debug_server_send_fmt("{\"id\":%d,\"render_camera\":%d,\"game_camera\":%d,\"ppu_scroll_x\":%d,\"samples\":%d,\"offset_errors\":[%d,%d,%d,%d,%d,%d,%d,%d,%d]}",
+        cyc_tcp_reply_fmt("{\"id\":%d,\"render_camera\":%d,\"game_camera\":%d,\"ppu_scroll_x\":%d,\"samples\":%d,\"offset_errors\":[%d,%d,%d,%d,%d,%d,%d,%d,%d]}",
             id,s_render_camera,camera_x(),g_ppuscroll_x,samples,
             errors[0],errors[1],errors[2],errors[3],errors[4],errors[5],errors[6],errors[7],errors[8]);
         return 1;
     }
     if (strcmp(cmd, "smb_ws_state")) return 0;
     const SmbWsWorld *w = &g_smb_ws_world;
-    debug_server_send_fmt("{\"id\":%d,\"enabled\":%d,\"custom_renderer\":%d,"
+    cyc_tcp_reply_fmt("{\"id\":%d,\"enabled\":%d,\"custom_renderer\":%d,"
         "\"render_width\":%d,\"camera_x\":%d,\"area_data\":%u,\"backtracking\":%d,\"parser_high_water\":%d,"
         "\"view_left\":%d,\"native_x0\":%d,\"room_edges\":%d,\"area_end\":%u,\"fixed_rooms\":%u,"
         "\"decoded_columns\":%u,\"verified_columns\":%u,\"mismatched_columns\":%u,"
