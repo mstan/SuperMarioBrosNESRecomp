@@ -68,6 +68,7 @@ packages/super-mario-bros.gameplay.s3k-sonic-player-replacement/1.0.0/manifest.t
 packages/super-mario-bros.gameplay.simultaneous-coop/1.0.0/manifest.toml
 packages/super-mario-bros.gameplay.smash64-player-replacement/1.0.0/manifest.toml
 packages/super-mario-bros.gameplay.zelda2-link-player-replacement/1.0.0/manifest.toml'
+required_mods=$(printf '%s\n' "$required_mods" | sort)
 actual_mods=$(cd "$appdir/usr/bin/mods" && find . -type f -printf '%P\n' | sort)
 [ "$actual_mods" = "$required_mods" ] || {
     echo "preloaded mod inventory differs from the pristine manifests" >&2; exit 1; }
