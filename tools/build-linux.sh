@@ -36,7 +36,7 @@ mkdir -p "$destination/assets"
     cp -r -- "$asset" "$destination/assets/"
   done
 )
-if [ -n "$SHADER_PRESET_DIR" ]; then
+if [ -n "${SHADER_PRESET_DIR:-}" ]; then
   cp -r -- "$SHADER_PRESET_DIR" "$destination/assets/shaders"
 fi
 cp "$BUILT_DIR/falcon_owner_assets" "$destination/falcon_owner_assets"
