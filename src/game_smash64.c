@@ -4412,7 +4412,6 @@ void game_smash64_init(void)
     else
         printf("[Smash64] Controls: A normal, B special, Up jump (4-frame "
                "jumpsquat). SMB1 keeps all collision and scripted sequences.\n");
-    printf("[Smash64] Traces: TCP 'ftring', or NESRECOMP_FTRING_DUMP=<path>.\n");
 }
 
 void game_smash64_update(uint64_t frame_count)
