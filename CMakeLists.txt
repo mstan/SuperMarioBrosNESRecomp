@@ -145,38 +145,12 @@ if(Python3_Interpreter_FOUND)
             "${_hd_exe}" "$<TARGET_FILE_DIR:SuperMarioBrosRecomp>/smb_hdpack_importer${CMAKE_EXECUTABLE_SUFFIX}")
         file(GLOB FALCON_OWNER_HELPER_SOURCES CONFIGURE_DEPENDS
             "${CMAKE_SOURCE_DIR}/tools/owner_ssb64/*.py")
-        set(FALCON_OWNER_HELPER_BUILD
-            "${CMAKE_BINARY_DIR}/falcon_owner_helper_build")
-        set(FALCON_OWNER_HELPER_DIST
-            "${CMAKE_BINARY_DIR}/falcon_owner_helper_dist")
-        set(FALCON_OWNER_HELPER_EXE
-            "${FALCON_OWNER_HELPER_DIST}/falcon_owner_assets${CMAKE_EXECUTABLE_SUFFIX}")
-        add_custom_command(
-            OUTPUT "${FALCON_OWNER_HELPER_EXE}"
-            COMMAND "${CMAKE_COMMAND}" -E make_directory
-                "${FALCON_OWNER_HELPER_BUILD}" "${FALCON_OWNER_HELPER_DIST}"
-            COMMAND "${Python3_EXECUTABLE}" -m PyInstaller
-                --noconfirm --clean --onefile --exclude-module numpy
-                --name falcon_owner_assets
-                --distpath "${FALCON_OWNER_HELPER_DIST}"
-                --workpath "${FALCON_OWNER_HELPER_BUILD}/work"
-                --specpath "${FALCON_OWNER_HELPER_BUILD}"
-                --paths "${CMAKE_SOURCE_DIR}/tools"
-                --paths "${CMAKE_SOURCE_DIR}/tools/owner_ssb64"
-                "${CMAKE_SOURCE_DIR}/tools/owner_ssb64/build_final_cache.py"
-            DEPENDS
-                "${CMAKE_SOURCE_DIR}/tools/bake_falcon_runtime.py"
-                ${FALCON_OWNER_HELPER_SOURCES}
-            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-            COMMENT "Packaging the Falcon owner-ROM cache helper"
-            VERBATIM)
-        add_custom_target(falcon_owner_assets_helper
-            DEPENDS "${FALCON_OWNER_HELPER_EXE}")
-        add_dependencies(SuperMarioBrosRecomp falcon_owner_assets_helper)
-        add_custom_command(TARGET SuperMarioBrosRecomp POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${FALCON_OWNER_HELPER_EXE}"
-                "$<TARGET_FILE_DIR:SuperMarioBrosRecomp>/falcon_owner_assets${CMAKE_EXECUTABLE_SUFFIX}")
+        include("${NESRECOMP_ROOT}/cmake/NesContentImporter.cmake")
+        nesrecomp_content_importer(SuperMarioBrosRecomp falcon_owner_assets
+            ENTRY "${CMAKE_SOURCE_DIR}/tools/owner_ssb64/build_final_cache.py"
+            INPUTS "${CMAKE_SOURCE_DIR}/tools/bake_falcon_runtime.py" ${FALCON_OWNER_HELPER_SOURCES}
+            PYTHON_PATHS "${CMAKE_SOURCE_DIR}/tools" "${CMAKE_SOURCE_DIR}/tools/owner_ssb64"
+            EXCLUDE numpy)
     else()
         if(NESRECOMP_REQUIRE_FALCON_OWNER_HELPER)
             message(FATAL_ERROR
