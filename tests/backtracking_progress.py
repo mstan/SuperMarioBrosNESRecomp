@@ -24,8 +24,8 @@ def payload(s,key):a,n=s.chunks[key];return bytes(s.data[a:a+n])
 def status(s):
  w=payload(s,b'super-mario-bros.widescreen.world');a=payload(s,b'super-mario-bros.widescreen.actors');meta=9+2*1024*26;col,row=16,7;actors=[];count=struct.unpack_from('<H',a,8)[0]
  for n in range(count):
-  at=22+n*38
-  if a[at+2]==3 and a[at+3]==0 and a[at+5]==6 and struct.unpack_from('<H',a,at)[0]==352:actors.append(dict(loaded=a[at+6],active=a[at+7],dead=a[at+8],state=list(a[at+12:at+38])))
+  at=22+n*40
+  if a[at+2]==3 and a[at+3]==0 and a[at+5]==6 and struct.unpack_from('<H',a,at)[0]==352:actors.append(dict(loaded=a[at+6],active=a[at+7],dead=a[at+8],state=list(a[at+12:at+40])))
  assert len(actors)==1
  return dict(frame=s.frame,coin=s.ram[0x75e],player_score=list(s.ram[0x7dd:0x7e3]),block_collision=w[meta+512*13+col*13+row],block_tiles=[w[9+(col*2+x)*26+row*2+y]for y in range(2)for x in range(2)],enemy=actors[0])
 def run(label,state,count,route):
