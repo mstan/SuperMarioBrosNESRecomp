@@ -256,7 +256,7 @@ static int attach(int n,int slot) {
         int half=free_slot(n,slot);
         if (half<0) return 0;
         g_ram[0x0f+half]=(uint8_t)(0x80|slot); s.owner[half]=-1; g_ram[0x6cf]=(uint8_t)half;
-        g_ram[0x6e+half]=a->state[F_PAGE]; g_ram[0x87+half]=a->state[F_X];
+        g_ram[0x6e + half]=a->state[F_PAGE]; g_ram[0x87+half]=a->state[F_X];
         g_ram[0xb6+half]=1; g_ram[0xcf+half]=a->state[F_Y];
     }
     a->state[F_COLL]=0;
@@ -680,7 +680,7 @@ static int extent_hook(uint16_t addr) {
     int left,right;
     game_widescreen_actor_range(camera(),g_render_width,0,&left,&right);
     right+=31;
-    g_ram[0x6e+slot]=(uint8_t)(right>>8); g_ram[0x87+slot]=(uint8_t)right;
+    g_ram[0x6e + slot]=(uint8_t)(right>>8); g_ram[0x87+slot]=(uint8_t)right;
     return 0;
 }
 /* A cannon fires only while its new bullet is on the native screen. */
@@ -688,7 +688,7 @@ static int cannon_hook(uint16_t addr) {
     (void)addr;
     int slot=g_cpu.X;
     if (!s_enabled || s_virtual || s_mode!=SMB_ENEMIES_VIEWPORT || !gameplay() ||
-        g_render_width<=256 || slot>=3 || g_ram[0x16+slot]!=0x33 || g_ram[0x1e+slot]) return 0;
+        g_render_width<=256 || slot>=3 || g_ram[0x16+slot]!=0x33 || g_ram[0x1e + slot]) return 0;
     int x=live_x(slot),left,right;
     game_widescreen_actor_range(camera(),g_render_width,0,&left,&right);
     if (x+16>left && x<right) g_ram[0x3d1]&=(uint8_t)~0x0c;
