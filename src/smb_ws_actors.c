@@ -625,6 +625,16 @@ static int swim_birth_hook(uint16_t addr) {
     }
     return 0;
 }
+/* An arrival that extent_hook placed past the wide edge, still on its way in.
+ * It needs the wide right limit even with every slot taken, or the original
+ * bounds check removes it the moment it appears. */
+static int wide_arrival(int slot) {
+    if (!s_enabled || s_virtual || !gameplay() || g_render_width<=256 || slot>=5 ||
+        s.owner[slot]>=0 || !g_ram[0x0f+slot] ||
+        live_x(slot)<=((g_ram[0x71b]<<8)|g_ram[0x71d])) return 0;
+    int id=g_ram[0x16+slot];
+    return id==0x11 || id==0x15 || (id==0x08 && (g_ram[0x58+slot]&0x80));
+}
 /* Objects only the game itself spawns. They keep their native slot, so once
  * the slots run out they go back to the original limits: the parser skips a
  * record for good when it finds no slot in time. */
@@ -782,8 +792,9 @@ static int fireball_gfx_hook(uint16_t addr) {
 static int transient_cull_hook(uint16_t addr) {
     (void)addr;
     int slot=g_cpu.X;
-    if (s_mode!=SMB_ENEMIES_VIEWPORT ||
-        !(firebar_scope(slot) || wide_scope(slot) || (swim_scope(slot) && (s.swim_slots&(1u<<slot))))) return 0;
+    if (s_mode!=SMB_ENEMIES_VIEWPORT) return 0;
+    int both=firebar_scope(slot) || wide_scope(slot) || (swim_scope(slot) && (s.swim_slots&(1u<<slot)));
+    if (!both && !wide_arrival(slot)) return 0;
     int left,right;
     game_widescreen_actor_range(camera(),g_render_width,0,&left,&right);
     int native_right=(g_ram[0x71b]<<8)|g_ram[0x71d];
@@ -791,7 +802,7 @@ static int transient_cull_hook(uint16_t addr) {
      * their padding and all original comparison and retirement behavior. */
     left+=((g_ram[0]<<8)|g_ram[1])-camera();
     right+=((g_ram[2]<<8)|g_ram[3])-native_right-1;
-    g_ram[0]=(uint8_t)(left>>8); g_ram[1]=(uint8_t)left;
+    if (both) { g_ram[0]=(uint8_t)(left>>8); g_ram[1]=(uint8_t)left; }
     g_ram[2]=(uint8_t)(right>>8); g_ram[3]=(uint8_t)right;
     return 0;
 }
