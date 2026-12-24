@@ -243,12 +243,16 @@ static int free_slot(int n,int taken) {
     }
     return slot;
 }
+/* DuplicateEnemyObj: a long bar's outer half draws through a second slot, and
+ * the game keeps only one such pairing, Bowser's included, at a time. */
+static int pairing_taken(int kind) {
+    if (kind==0x1f) for (int j=0;j<5;j++) if (g_ram[0x0f+j]&0x80) return 1;
+    return 0;
+}
 static int attach(int n,int slot) {
     Actor *a=&s.actor[n];
+    if (pairing_taken(a->kind)) return 0;
     if (a->kind==0x1f) {
-        /* DuplicateEnemyObj: the outer half draws through a second slot, and
-         * the game keeps only one such pairing at a time. */
-        for (int j=0;j<5;j++) if (g_ram[0x0f+j]&0x80) return 0;
         int half=free_slot(n,slot);
         if (half<0) return 0;
         g_ram[0x0f+half]=(uint8_t)(0x80|slot); s.owner[half]=-1; g_ram[0x6cf]=(uint8_t)half;
@@ -261,6 +265,7 @@ static int attach(int n,int slot) {
     return 1;
 }
 static void promote(int n) {
+    if (pairing_taken(s.actor[n].kind)) return; /* do not empty a slot for nothing */
     int slot=free_slot(n,-1);
     if (slot>=0) attach(n,slot);
 }
