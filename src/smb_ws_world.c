@@ -22,7 +22,7 @@ static uint8_t tile_for(uint8_t meta, int x, int y) {
 }
 void smb_ws_world_reset(void) {
     memset(&g_smb_ws_world, 0, sizeof g_smb_ws_world);
-    g_smb_ws_world.version = 4;
+    g_smb_ws_world.version = 5;
     g_smb_ws_world.flag_x = -1;
     memset(g_smb_ws_world.block_world, 0xff, sizeof g_smb_ws_world.block_world);
     memset(g_smb_ws_world.nt_world, 0xff, sizeof g_smb_ws_world.nt_world);
@@ -52,6 +52,10 @@ static void decode(const SmbWsWorld *previous, int first_column) {
             memcpy(w->metatiles[col],previous->metatiles[source],sizeof w->metatiles[0]);
             memcpy(w->collision[col],previous->collision[source],sizeof w->collision[0]);
         }
+        const int lead=(64-SMB_WS_LEAD_COLUMNS)*2;
+        memcpy(w->lead_tiles,previous->tiles[lead],sizeof w->lead_tiles);
+        memcpy(w->lead_palettes,previous->palettes[lead],sizeof w->lead_palettes);
+        w->has_lead=1;
         for (int n=0;n<previous->plant_count;n++) {
             SmbWsPlant p=previous->plants[n];
             if (p.x>=1024 && p.x<1024+first_column*16) {
@@ -204,7 +208,7 @@ int smb_ws_world_flag_x(void) {
 }
 void smb_ws_world_bounds(int native_camera, int *left, int *right) {
     const SmbWsWorld *w = &g_smb_ws_world;
-    *left = w->fixed_rooms ? native_camera & ~255 : 0;
+    *left = w->fixed_rooms ? native_camera & ~255 : w->has_lead ? -SMB_WS_LEAD_COLUMNS*16 : 0;
     *right = w->fixed_rooms ? *left + 256 : w->area_end;
     /* Native scripted movement can extend beyond either authored edge. A
      * maze rewind briefly wraps the left border below zero. Retain the full
@@ -213,8 +217,16 @@ void smb_ws_world_bounds(int native_camera, int *left, int *right) {
     if (*right < native_camera + 256) *right = native_camera + 256;
 }
 int smb_ws_world_pixel(int world_x, int y, uint8_t *palette, uint8_t *tile) {
-    if (!g_smb_ws_world.valid || world_x < 0 || world_x >= SMB_WS_TILE_COLUMNS*8 || y < 32 || y >= 240) return 0;
-    int col = world_x / 8, row = (y - 32) / 8;
+    if (!g_smb_ws_world.valid || world_x >= SMB_WS_TILE_COLUMNS*8 || y < 32 || y >= 240) return 0;
+    int row = (y - 32) / 8;
+    if (world_x < 0) {
+        int lead = world_x + SMB_WS_LEAD_COLUMNS*16;
+        if (!g_smb_ws_world.has_lead || lead < 0) return 0;
+        *tile = g_smb_ws_world.lead_tiles[lead/8][row];
+        *palette = g_smb_ws_world.lead_palettes[lead/8][row];
+        return 1;
+    }
+    int col = world_x / 8;
     *tile = g_smb_ws_world.tiles[col][row];
     *palette = g_smb_ws_world.palettes[col][row];
     return 1;

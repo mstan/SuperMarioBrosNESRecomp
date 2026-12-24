@@ -89,7 +89,7 @@ class Probe:
         assert rewound,('No native maze rewind in finite route',self.world,rows[-1])
         picture=Image.open(self.out/(label+'.png')).convert('RGB')
         native=Image.open(self.out/(label+'-native.png')).convert('RGB')
-        origin=0 if self.world==4 or not self.wide else (picture.width-256)//2
+        origin=(picture.width-256)//2 if self.wide else 0
         assert picture.size==(426 if self.wide else 256,240)
         assert ImageChops.difference(native.crop((0,32,256,240)),
                                     picture.crop((origin,32,origin+256,240))).getbbox() is None, 'Native maze picture changed or was clipped'

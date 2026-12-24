@@ -449,7 +449,7 @@ static int load_world(const uint8_t *data, int len) {
     if (!len) { smb_ws_world_reset(); return 1; }
     if (len != sizeof g_smb_ws_world) return 0;
     memcpy(&version,data,sizeof version);
-    if (version != 4) return 0;
+    if (version != 5) return 0;
     memcpy(&g_smb_ws_world,data,sizeof g_smb_ws_world);
     /* The previous compositor could save attributes from a reused physical
      * nametable. Palette ownership comes from the area's metatiles. */
