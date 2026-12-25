@@ -35,19 +35,19 @@ class Snapshot:
         assert len(hw) == 2072, 'Update this build-specific HW layout'
         self.ram = hw[23:23+2048]
         self.residents = self.chunks[b'super-mario-bros.widescreen.actors']
-        assert struct.unpack_from('<I', self.residents)[0] == 4
+        assert struct.unpack_from('<I', self.residents)[0] == 15
 
     def first_goomba(self):
-        # Actor v4 has no pointers: a 22-byte prefix, then 38-byte records.
+        # Actor v15 has no pointers: a 22-byte prefix, then 40-byte records.
         count = struct.unpack_from('<H', self.residents, 8)[0]
-        assert count <= 384 and len(self.residents) >= 22+count*38
+        assert count <= 384 and len(self.residents) >= 22+count*40
         for i in range(count):
-            spawn, offset, member, sy, kind, loaded, active, dead, slot, state = struct.unpack_from('<H7Bxh26s', self.residents, 22+i*38)
+            spawn, offset, member, sy, kind, loaded, active, dead, slot, state = struct.unpack_from('<H7Bxh28s', self.residents, 22+i*40)
             if spawn == 352 and kind == 6 and member == 0:
                 # Movement, fractions and timers must freeze during guest pause.
                 motion = [state[n] for n in (3,4,5,6,7,8,9,11,12,13,17,18)]
-                # Actor v4 stores 384 records followed by 40-byte packets.
-                packet = self.residents[22+384*38+i*40:22+384*38+(i+1)*40]
+                # Actor v15 stores 384 records followed by 40-byte packets.
+                packet = self.residents[22+384*40+i*40:22+384*40+(i+1)*40]
                 return dict(spawn_x=spawn, x=state[5]*256+state[6], y=state[9]+(state[8]-1)*256,
                             loaded=loaded, active=active, dead=dead, slot=slot, motion=motion,
                             displayed_sprites=packet[0], packet=list(packet))

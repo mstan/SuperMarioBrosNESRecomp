@@ -3,6 +3,8 @@
 
 enum { SMB_WS_META_COLUMNS = 512, SMB_WS_TILE_COLUMNS = 1024, SMB_WS_ROWS = 26 };
 enum { SMB_WS_MAX_PLANTS = 256 };
+/* Enough for a 32:9 margin beside a rewound camera left of world zero. */
+enum { SMB_WS_LEAD_COLUMNS = 32 };
 typedef struct { uint16_t x; uint8_t y; } SmbWsPlant;
 typedef struct {
     uint32_t version;
@@ -23,6 +25,10 @@ typedef struct {
     SmbWsPlant plants[SMB_WS_MAX_PLANTS];
     uint16_t area_end;
     uint8_t fixed_rooms;
+    /* What a maze rewind leaves left of world zero: the view keeps its place. */
+    uint8_t has_lead;
+    uint8_t lead_tiles[SMB_WS_LEAD_COLUMNS*2][SMB_WS_ROWS];
+    uint8_t lead_palettes[SMB_WS_LEAD_COLUMNS*2][SMB_WS_ROWS];
 } SmbWsWorld;
 
 extern SmbWsWorld g_smb_ws_world;

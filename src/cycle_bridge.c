@@ -45,7 +45,7 @@ void smb1_cycle_call(uint16_t address) {
     if(!call_by_address(address)){fprintf(stderr,"[SMB1 cycle] guest call $%04x failed\n",address);abort();}
 }
 typedef struct {NESModFunctionEntryCallback fn;uint16_t address;} Entry;
-static Entry entries[96];static unsigned entry_count;
+static Entry entries[128];static unsigned entry_count;
 static int hook(unsigned n,uint16_t address) {
     (void)address;read_regs();int result=entries[n].fn(entries[n].address);write_regs();return result;
 }
@@ -53,7 +53,7 @@ static int hook(unsigned n,uint16_t address) {
 #define HOOK(n) static int hook##n(uint16_t a){return hook(n,a);}
 #include "cycle_hook_wrappers.inc"
 int smb1_cycle_register_hook(const char *id,uint16_t address,NESModFunctionEntryCallback fn) {
-    if(entry_count>=96)return 0;unsigned n=entry_count++;
+    if(entry_count>=sizeof callbacks/sizeof *callbacks)return 0;unsigned n=entry_count++;
     entries[n]=(Entry){fn,address};return nes_mod_register_function_entry_plugin(id,address,callbacks[n]);
 }
 int ppu_renderer_background_opaque(int x,int y) {

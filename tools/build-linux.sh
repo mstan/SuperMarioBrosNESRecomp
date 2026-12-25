@@ -13,6 +13,7 @@ PREBUILD_CMD=""
 POSTBUILD_CMD=""
 # prod/debug -> extra cmake flags (the engine decides the build profile).
 PROD_CMAKE_FLAGS=( -DNESRECOMP_REQUIRE_FALCON_OWNER_HELPER=ON )
+[ -z "${SHADER_PRESET_DIR:-}" ] || PROD_CMAKE_FLAGS+=( "-DNESRECOMP_SHADER_PRESET_DIR:PATH=$SHADER_PRESET_DIR" )
 DEBUG_CMAKE_FLAGS=( -DNESRECOMP_DEV_UI=ON )
 REQUIRED_MOD_MANIFESTS=(
   "packages/super-mario-bros.enhancement.voxel-first-person/1.0.0/manifest.toml"

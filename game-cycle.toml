@@ -326,3 +326,33 @@ crc32 = 0xbbd74fa1
 addr = 0xd071
 length = 16
 crc32 = 0x5e6edd03
+
+[[mod_function_hook]]
+addr = 0xc1cb           # CheckRightExtBounds: enemy record activation distance
+length = 16
+crc32 = 0x700d8796
+
+[[mod_function_hook]]
+addr = 0xc61f           # FinishFlame: frenzy objects placed by PutAtRightExtent
+length = 16
+crc32 = 0xcbe90f41
+
+[[mod_function_hook]]
+addr = 0xd6d9           # FireballEnemyCollision
+length = 16
+crc32 = 0xd4acdabc
+
+[[mod_function_hook]]
+addr = 0xe1c8           # FireballBGCollision
+length = 16
+crc32 = 0xcb20f3b9
+
+[[mod_function_hook]]
+addr = 0xecde           # DrawFireball
+length = 16
+crc32 = 0x1c14b952
+
+[[mod_function_hook]]
+addr = 0xed09           # DrawExplosion_Fireball
+length = 16
+crc32 = 0x491bd4b1

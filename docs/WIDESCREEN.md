@@ -142,6 +142,22 @@ retain Mario's landing and riding collision; detached platforms have no rider.
 Multiple lifts sharing one X coordinate retain separate records and phases.
 Linked balance platforms (`$24`) still need ownership of their paired slots.
 
+Fire bars (`$1B` through `$1F`) are residents too. They spin across the wide
+view and take a native slot, or two for a long bar, only near the original
+screen, where the game tests contact with Mario. Before this they held their
+slots across the whole wide view. In 2-4 and 5-4 that filled all five, and the
+parser passed Bowser's flame record without a slot to start it.
+
+Objects only the game can spawn keep a native slot and start from the wide
+edge instead of the original one: Bowser, his flames, Lakitu, Bullet Bills and
+the castle retainers. If the slots run out they fall back to the original
+limits. Area pointers and frenzy triggers keep their original timing. Fireballs
+fly to the wide edge and hit terrain and enemies there; a score popup earned
+outside the original screen appears at its nearest edge.
+
+A maze rewind can put the camera left of world zero. The columns drawn there
+before the rewind are kept, so an anchored view does not jump.
+
 Managed enemies are drawn as complete sprites across both old screen edges;
 their corresponding native OAM slots are suppressed for presentation. This
 avoids joining half a host sprite to SMB's column-clipped native sprite. The
@@ -156,8 +172,8 @@ never become a preview at world X=-1 during an area transition.
 
 Remaining work, tracked in **beads-2dw.2.5**:
 
-- Special bosses, linked balance platforms, frenzy controllers, and objects such as power-ups
-  and projectiles still use native spawning/culling. Offscreen Hammer Bros'
+- Linked balance platforms, flying Cheep-Cheeps and objects such as power-ups still use
+  native spawning/culling. Offscreen Hammer Bros'
   generated projectiles are not retained by the resident simulation yet.
 - Mario's interactions still use the five original enemy slots, assigned to
   nearby actors. Dense crowds, offscreen shell scoring, score popups and special

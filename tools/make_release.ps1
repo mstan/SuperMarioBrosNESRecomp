@@ -3,7 +3,8 @@ Build the single Windows release ZIP with the source-controlled mod catalog.
 Fresh profiles use the engine's Widescreen mod, Fit to screen. The ZIP
 contains no mods/state.toml, so updating preserves explicit player selections.
 The stock view remains available by disabling Widescreen in Mods.
-Usage: powershell -File tools/make_release.ps1 [-BuildDir DIR] [-SkipBuild]
+Usage: powershell -File tools/make_release.ps1 [-BuildDir DIR] [-ShaderPresetDir DIR] [-SkipBuild]
+ShaderPresetDir is the shared display filter directory (snesrecomp runner/assets/shaders).
 Variant is retained as a deprecated compatibility argument; every value emits
 the same single Windows archive. No ROM, save, owner cache or dev config ships.
 #>
@@ -13,6 +14,7 @@ param(
   [string]$BuildDir = 'build_release',
   [switch]$SkipBuild,
   [string]$Rom,
+  [string]$ShaderPresetDir = '',
   [ValidateSet('', 'MinGW', 'MSVC')][string]$Toolchain = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -46,7 +48,7 @@ function Read-BuiltTree([string]$bin) {
   $tree.Bin = $bin
   $tree.ShaderPresetSource = [regex]::Match($text, '(?m)^NESRECOMP_SHADER_PRESET_DIR:PATH=([^\r\n]*)').Groups[1].Value
   if (-not $tree.ShaderPresetSource) {
-    throw 'Display filters are required in releases. Configure NESRECOMP_SHADER_PRESET_DIR to the shared shader preset directory before packaging.'
+    throw 'Display filters are required in releases. Configure NESRECOMP_SHADER_PRESET_DIR to the shared shader preset directory (-ShaderPresetDir) before packaging.'
   }
   $tree.ShaderAssets = @()
   if ($tree.ShaderPresetSource) {
@@ -275,6 +277,7 @@ $packageArgs = @{
 if ($SkipBuild) { $packageArgs.SkipBuild = $true } else {
   $packageArgs.Rom = $Rom; $packageArgs.EngineRoot = $engineRoot; $packageArgs.RecompUi = $uiRoot
   $packageArgs.CMakeArgs = @('-DNESRECOMP_REQUIRE_FALCON_OWNER_HELPER=ON')
+  if ($ShaderPresetDir) { $packageArgs.CMakeArgs += "-DNESRECOMP_SHADER_PRESET_DIR:PATH=$([IO.Path]::GetFullPath($ShaderPresetDir).Replace('\', '/'))" }
   if ($Toolchain) { $packageArgs.Toolchain = $Toolchain }
 }
 & (Join-Path $engineRoot 'tools/package_cycle_windows.ps1') @packageArgs
