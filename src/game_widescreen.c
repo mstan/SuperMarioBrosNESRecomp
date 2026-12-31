@@ -84,13 +84,19 @@ static int gameplay(void) {
 }
 /* Castle loopback can put the camera just left of zero for a few frames. */
 static int camera_x(void) { return (int16_t)((g_ram[0x71a] << 8) | g_ram[0x71c]); }
+static int cache_matches_live_area(void) {
+    unsigned data = g_ram[0xe7] | (g_ram[0xe8] << 8);
+    return g_smb_ws_world.valid && g_smb_ws_world.area_data == data &&
+        g_smb_ws_world.area_type == g_ram[0x74e] && g_smb_ws_world.world == g_ram[0x75f];
+}
 int game_backtracking_active(void) {
     return s_backtracking && gameplay() && g_smb_ws_world.valid &&
         !g_smb_ws_world.fixed_rooms && !smb_ws_world_busy();
 }
 static int anchor_camera(int width) {
     return (s_enabled || s_backtracking) && s_room_edges && width > 256 &&
-        s_enemies != SMB_ENEMIES_NATIVE && gameplay() && g_smb_ws_world.valid;
+        s_enemies != SMB_ENEMIES_NATIVE && g_smb_ws_world.valid &&
+        (gameplay() || cache_matches_live_area());
 }
 int game_widescreen_view_left(int native_camera, int width) {
     int view = native_camera - (width - 256) / 2;
@@ -135,11 +141,41 @@ static int place_hud_sprite(int slot, int x, int y, int *out_x, void *user) {
     return 1;
 }
 
+/* A pipe or area change leaves OperMode_Task 3 while the wide picture is still
+ * on screen. Returning the native frame then pillarboxes it and jumps the HUD.
+ * Keep the last wide placement until the next playable area is ready. */
+static int render_held(uint32_t *out, int width, int height, const uint32_t *native) {
+    int play_x0 = s_render_native_x0;
+    if (play_x0 < 0 || play_x0 + 256 > width) play_x0 = (width - 256) / 2;
+    uint32_t fill = native[40 * 256 + 16];
+    if (!(g_ppumask & 8)) {
+        for (int i = 0; i < width * height; i++) out[i] = fill;
+        s_wide_frames++;
+        return 1;
+    }
+    for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) out[y * width + x] = fill;
+    for (int y = 32; y < height; y++)
+        memcpy(out + y * width + play_x0, native + y * 256, 256 * sizeof(uint32_t));
+    for (int y = 0; y < 32; y++) {
+        if (s_edges) {
+            memcpy(out + y * width, native + y * 256, 128 * sizeof(uint32_t));
+            memcpy(out + y * width + width - 128, native + y * 256 + 128, 128 * sizeof(uint32_t));
+        } else memcpy(out + y * width + play_x0, native + y * 256, 256 * sizeof(uint32_t));
+    }
+    s_wide_frames++;
+    return 1;
+}
 static int render(uint32_t *out, int width, int height, int native_x0,
                   const uint32_t *native, void *user) {
     (void)user;
     int cached = game_backtracking_active() && g_ram[0x0e]>=7;
-    if ((!s_enabled && !cached) || !gameplay() || !g_smb_ws_world.valid || !(g_ppumask & 8)) {
+    int hold = s_enabled && s_wide_frames && (g_ram[0x770] == 1 || g_ram[0x770] == 2);
+    int wide = gameplay() && g_smb_ws_world.valid && (g_ppumask & 8);
+    /* Task can leave normal play a frame before the live area changes. Keep
+     * the wide terrain for that frame when the cache still names this room. */
+    if (!wide && hold && cache_matches_live_area() && (g_ppumask & 8)) wide = 1;
+    if ((!s_enabled && !cached) || !wide) {
+        if (hold && width > 256) return render_held(out, width, height, native);
         s_native_frames++; return 0;
     }
     int cam = render_camera();

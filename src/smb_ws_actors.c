@@ -80,6 +80,10 @@ static int camera(void) { return (int16_t)((g_ram[0x71a]<<8)|g_ram[0x71c]); }
 static int actor_x(const Actor *a) { return (a->state[F_PAGE]<<8)|a->state[F_X]; }
 static int live_x(int slot) { return (g_ram[0x6e + slot]<<8)|g_ram[0x87+slot]; }
 static int gameplay(void) { return g_ram[0x770]==1 && g_ram[0x772]==3; }
+/* The castle walk is OperMode 2. The world compositor already stays wide there;
+ * sprite capture and host draw have to use the same window or the retainer
+ * disappears as soon as he stands outside native 4:3. */
+static int presentation(void) { return gameplay() || g_ram[0x770]==2; }
 /* Balance platforms ($24) reference another native slot and need paired
  * ownership. Independent platforms retain all movement state in one actor. */
 static int platform(int id) { return id>=0x25 && id<=0x2c; }
@@ -418,7 +422,7 @@ static void capture_preclip_packet(Packet *p,int slot,int span,int drawn,int x,i
 }
 static int balance_platform_clip_hook(uint16_t addr) {
     (void)addr;
-    if (!s_enabled || s_virtual || g_render_width<=256 || !gameplay()) return 0;
+    if (!s_enabled || s_virtual || g_render_width<=256 || !presentation()) return 0;
     int slot=g_ram[8];
     if (slot>=5 || g_ram[0x16+slot]!=0x24 || (g_ram[0x3d1]&0x80)) return 0;
     int x=live_x(slot),cam=camera(),left,right;
@@ -433,7 +437,7 @@ static int balance_platform_clip_hook(uint16_t addr) {
 }
 static int vine_clip_hook(uint16_t addr) {
     (void)addr;
-    if (!s_enabled || s_virtual || g_render_width<=256 || !gameplay()) return 0;
+    if (!s_enabled || s_virtual || g_render_width<=256 || !presentation()) return 0;
     int parts=g_ram[0x398];
     if (parts<1 || parts>2 || g_ram[0x1b]!=0x2f) return 0;
     int x=live_x(5),cam=camera(),left,right;
@@ -459,11 +463,15 @@ static int vine_clip_hook(uint16_t addr) {
 }
 static int sprite_clip_hook(uint16_t addr) {
     (void)addr;
-    if (!s_enabled || s_virtual || g_render_width<=256 || !gameplay()) return 0;
+    if (!s_enabled || s_virtual || g_render_width<=256 || !presentation()) return 0;
     int slot=g_ram[8];
     if (slot>=6 || g_ram[0xb6+slot]!=1) return 0;
     int kind=g_ram[0x16+slot];
     int packet=CLIPPED_PACKET_OFFSET+slot,span=SPRITES;
+    /* A resident already owns a wide packet. Everything else the native
+     * drawer just produced, including Bowser's replacement body, still has
+     * to be kept when the stock column clip hides it in the wide margin. */
+    if (slot<5 && s.owner[slot]>=0) return 0;
     switch (kind) {
     case 0x2d: {
         int half=g_ram[0x36a];
@@ -475,19 +483,14 @@ static int sprite_clip_hook(uint16_t addr) {
         if (slot!=5 || !g_ram[0x0f+slot]) return 0;
         span=4;
         break;
-    case 0x08:
-    case 0x33:
-        /* Area-managed objects already have their own wide draw packet. */
-        if (slot>=5 || s.owner[slot]>=0 || !g_ram[0x0f+slot]) return 0;
-        break;
-    case 0x11:
-    case 0x12:
-    case 0x32:
-    case 0x35:
+    case 0x15:
+    case 0x24:
+    case 0x2f:
+        /* Flames, balance platforms and vines have their own clip hooks. */
+        return 0;
+    default:
         if (slot>=5 || !g_ram[0x0f+slot]) return 0;
         break;
-    default:
-        return 0;
     }
     int offscreen=g_ram[0x3d1];
     if (offscreen&0x80) return 0;
@@ -506,7 +509,7 @@ static int sprite_clip_hook(uint16_t addr) {
 }
 static int flame_clip_hook(uint16_t addr) {
     (void)addr;
-    if (!s_enabled || s_virtual || g_render_width<=256 || !gameplay()) return 0;
+    if (!s_enabled || s_virtual || g_render_width<=256 || !presentation()) return 0;
     int slot=g_ram[8];
     if (slot>=6 || g_ram[0x16+slot]!=0x15 || g_ram[0xb6+slot]!=1) return 0;
     int x=live_x(slot),cam=camera(),left,right;
@@ -927,7 +930,7 @@ void smb_ws_actors_update(void) {
     }
 }
 int smb_ws_actors_suppress_sprite(int slot) {
-    if (!s_enabled || !s_render_wide || !gameplay() || !g_smb_ws_world.valid) return 0;
+    if (!s_enabled || !s_render_wide || !presentation() || !g_smb_ws_world.valid) return 0;
     if ((unsigned)slot<64 && ((s.score_display>>slot)&1)) return 0;
     for (int n=0;n<s.count;n++) {
         const Packet *p=&s.display[n];
@@ -942,7 +945,7 @@ int smb_ws_actors_suppress_sprite(int slot) {
     return s.flag_display.native && slot>=s.flag_display.oam_base && slot<s.flag_display.oam_base+SPRITES;
 }
 void smb_ws_actors_draw(uint32_t *out,int width,int native_x0,int render_camera,const uint8_t *opaque) {
-    if (!s_enabled || !gameplay() || !(g_ppumask&16)) return;
+    if (!s_enabled || !presentation() || !(g_ppumask&16)) return;
     int pattern=(g_ppuctrl&8)?0x1000:0;
     /* Respect native sprite priority, including score glyphs that now own
      * the same OAM slot as the replaced enemy packet. */
