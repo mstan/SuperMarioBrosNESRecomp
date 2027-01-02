@@ -345,8 +345,12 @@ static int collision_column_hook(uint16_t addr) {
 }
 static int backtracking_scroll(uint16_t addr) {
     (void)addr;
-    if (!game_backtracking_active() || g_ram[0x0e]!=8) return 0;
+    if (!game_backtracking_active()) return 0;
     if (cyc_mod_isolated()) return 0;
+    /* The native routine scrolls in every player state that reaches it: the
+     * injury blink ($0E=10) leaves Mario running. Record each of its calls, or
+     * that distance is fed to the area parser twice. The level is then read
+     * early, and a castle's scroll lock stops the camera short of the axe. */
     int cam=camera_x();
     if (!s_backtrack.initialized || s_backtrack.area!=g_smb_ws_world.area_data || s_backtrack.world!=g_ram[0x75f]) {
         s_backtrack.high_water=cam;s_backtrack.area=g_smb_ws_world.area_data;
@@ -355,7 +359,7 @@ static int backtracking_scroll(uint16_t addr) {
     s_backtrack.scroll_before=g_ram[0x73d];s_backtrack.pending=1;
     int dx=(int8_t)(g_ram[0x6ff]+g_ram[0x3a1]);
     int player=(g_ram[0x6d]<<8)|g_ram[0x86];
-    if (dx<0 && player-cam<=80 && !g_ram[0x723] && !g_ram[0x785]) {
+    if (g_ram[0x0e]==8 && dx<0 && player-cam<=80 && !g_ram[0x723] && !g_ram[0x785]) {
         int left,right;smb_ws_world_bounds(cam,&left,&right);
         int next=cam+dx;if(next<left)next=left;
         g_ram[ScreenLeft_PageLoc]=(uint8_t)(next>>8);
